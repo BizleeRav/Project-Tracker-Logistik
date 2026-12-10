@@ -3,7 +3,6 @@ import healthHandler from '../../api/health';
 import routeHandler from '../../api/route';
 import { DEMO_CUSTOMERS, DEMO_WAREHOUSE } from '../data/jabodetabekDemo';
 import { DEFAULT_SETTINGS } from '../data/presets';
-import * as osrmProvider from '../services/routing/osrmProvider';
 
 function createMockRes() {
   const headers: Record<string, string> = {};
@@ -47,20 +46,23 @@ function createMockRes() {
 
 describe('Vercel Serverless API handlers', () => {
   const prevTomTom = process.env.TOMTOM_API_KEY;
+  const prevTomTomAlias = process.env.TomTom;
   const prevHere = process.env.HERE_API_KEY;
 
   beforeEach(() => {
     vi.restoreAllMocks();
-    process.env.TOMTOM_API_KEY = 'secret-tomtom-key';
+    process.env.TOMTOM_API_KEY = '';
+    process.env.TomTom = 'secret-tomtom-key';
     process.env.HERE_API_KEY = '';
   });
 
   afterEach(() => {
     process.env.TOMTOM_API_KEY = prevTomTom;
+    process.env.TomTom = prevTomTomAlias;
     process.env.HERE_API_KEY = prevHere;
   });
 
-  it('health endpoint reports boolean availability without exposing secrets', () => {
+  it('health endpoint detects TomTom alias without exposing secrets', () => {
     const res = createMockRes();
     healthHandler({ method: 'GET' }, res);
 
@@ -92,25 +94,103 @@ describe('Vercel Serverless API handlers', () => {
     expect(badRes.statusCode).toBe(400);
   });
 
-  it('route endpoint parses stringified JSON body and returns OSRM route when requested', async () => {
-    vi.spyOn(osrmProvider, 'calculateWithOsrm').mockResolvedValue({
-      orderedStops: [DEMO_CUSTOMERS[0]],
-      rawLegs: [
-        {
-          distanceMeters: 15000,
-          durationSec: 1200,
-          trafficDelaySec: 120,
-          geometry: [[-6.29, 107.14], [-6.24, 106.99]],
+  it('route endpoint uses TomTom alias via fetch when configured', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        routes: [
+          {
+            legs: [
+              {
+                summary: {
+                  lengthInMeters: 25000,
+                  travelTimeInSeconds: 2400,
+                  trafficDelayInSeconds: 300,
+                },
+                points: [
+                  { latitude: -6.2986, longitude: 107.1456 },
+                  { latitude: -6.2447, longitude: 106.9936 },
+                ],
+              },
+              {
+                summary: {
+                  lengthInMeters: 25000,
+                  travelTimeInSeconds: 2400,
+                  trafficDelayInSeconds: 300,
+                },
+                points: [
+                  { latitude: -6.2447, longitude: 106.9936 },
+                  { latitude: -6.2986, longitude: 107.1456 },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    } as Response);
+
+    const res = createMockRes();
+    await routeHandler(
+      {
+        method: 'POST',
+        body: {
+          warehouse: DEMO_WAREHOUSE,
+          stops: [DEMO_CUSTOMERS[0]],
+          settings: { ...DEFAULT_SETTINGS, routingMode: 'auto' },
         },
-        {
-          distanceMeters: 15000,
-          durationSec: 1200,
-          trafficDelaySec: 120,
-          geometry: [[-6.24, 106.99], [-6.29, 107.14]],
-        },
-      ],
-      optimized: false,
-    });
+      },
+      res
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect((res.body as any).providerUsed).toBe('tomtom');
+    expect((res.body as any).liveTrafficUsed).toBe(true);
+    expect((res.body as any).summary.totalDistanceKm).toBeCloseTo(50, 1);
+  });
+
+  it('route endpoint parses stringified JSON body and routes via OSRM', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        code: 'Ok',
+        routes: [
+          {
+            legs: [
+              {
+                distance: 15000,
+                duration: 1200,
+                steps: [
+                  {
+                    geometry: {
+                      coordinates: [
+                        [107.1456, -6.2986],
+                        [106.9936, -6.2447],
+                      ],
+                    },
+                  },
+                ],
+              },
+              {
+                distance: 15000,
+                duration: 1200,
+                steps: [
+                  {
+                    geometry: {
+                      coordinates: [
+                        [106.9936, -6.2447],
+                        [107.1456, -6.2986],
+                      ],
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    } as Response);
 
     const res = createMockRes();
     await routeHandler(
@@ -130,4 +210,3 @@ describe('Vercel Serverless API handlers', () => {
     expect((res.body as any).summary.totalDistanceKm).toBeCloseTo(30, 1);
   });
 });
-
