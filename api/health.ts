@@ -19,7 +19,7 @@ export default function handler(req: any, res: any) {
     ok: true,
     app: 'Routely Proxy',
     providers: {
-      tomtom: Boolean((process.env.TOMTOM_API_KEY || '').trim()),
+      tomtom: Boolean((process.env.TOMTOM_API_KEY || process.env.TomTom || '').trim()),
       here: Boolean((process.env.HERE_API_KEY || '').trim()),
       osrm: true,
     },

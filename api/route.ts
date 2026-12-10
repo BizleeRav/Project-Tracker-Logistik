@@ -49,7 +49,7 @@ export default async function handler(req: any, res: any) {
   }
 
   const { warehouse, stops, settings } = body;
-  const tomtomKey = (process.env.TOMTOM_API_KEY || '').trim();
+  const tomtomKey = (process.env.TOMTOM_API_KEY || process.env.TomTom || '').trim();
   const hereKey = (process.env.HERE_API_KEY || '').trim();
   const preset = VEHICLE_PRESETS[settings.vehiclePreset] ?? VEHICLE_PRESETS.cde;
   const notes: string[] = [];
