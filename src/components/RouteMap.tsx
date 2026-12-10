@@ -24,9 +24,9 @@ interface RouteMapProps {
 
 const TILE_LAYERS: Record<MapStyleId, { url: string; attribution: string; maxZoom: number }> = {
   voyager: {
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-    maxZoom: 19,
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    attribution: '&copy; Esri &copy; OpenStreetMap',
+    maxZoom: 18,
   },
   osm: {
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',

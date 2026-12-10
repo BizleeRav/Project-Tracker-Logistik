@@ -85,7 +85,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   tollAndParkingRp: 75000,
   osrmTrafficBufferPct: 20,
   defaultServiceTimeMin: 15,
-  mapStyle: 'voyager',
+  mapStyle: 'osm',
   tomtomApiKey: '',
   hereApiKey: '',
   proxyBaseUrl: DEFAULT_PROXY_URL,

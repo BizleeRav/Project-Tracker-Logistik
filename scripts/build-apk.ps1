@@ -22,8 +22,9 @@ try {
 }
 
 New-Item -ItemType Directory -Force -Path "dist-apk" | Out-Null
+$pkgVersion = (Get-Content "package.json" -Raw | ConvertFrom-Json).version
 $apkSource = "android\app\build\outputs\apk\debug\app-debug.apk"
-$apkDest = "dist-apk\Routely-v1.0.0.apk"
+$apkDest = "dist-apk\Routely-v$pkgVersion.apk"
 Copy-Item -Force $apkSource $apkDest
 
 $sizeMb = [math]::Round((Get-Item $apkDest).Length / 1MB, 2)

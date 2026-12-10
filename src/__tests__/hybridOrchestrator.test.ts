@@ -38,7 +38,7 @@ describe('calculateHybridRoute', () => {
     const out = await calculateHybridRoute(
       DEMO_WAREHOUSE,
       [DEMO_CUSTOMERS[0]],
-      { ...DEFAULT_SETTINGS, routingMode: 'auto', tomtomApiKey: '', hereApiKey: '' },
+      { ...DEFAULT_SETTINGS, proxyBaseUrl: '', routingMode: 'auto', tomtomApiKey: '', hereApiKey: '' },
       baseQuota
     );
 
@@ -62,6 +62,7 @@ describe('calculateHybridRoute', () => {
       [DEMO_CUSTOMERS[0]],
       {
         ...DEFAULT_SETTINGS,
+        proxyBaseUrl: '',
         routingMode: 'auto',
         tomtomApiKey: 'tt-key',
         hereApiKey: 'here-key',
@@ -90,6 +91,7 @@ describe('calculateHybridRoute', () => {
       [DEMO_CUSTOMERS[0]],
       {
         ...DEFAULT_SETTINGS,
+        proxyBaseUrl: '',
         routingMode: 'auto',
         tomtomApiKey: 'tt-key',
         hereApiKey: 'here-key',
