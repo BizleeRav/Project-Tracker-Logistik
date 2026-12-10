@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Winding logistics route path -->
+    <path
+        android:pathData="M34,72 C34,56 54,58 54,44 C54,32 72,34 74,40"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Warehouse origin node (Amber) -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M34,63 A9,9 0 1,1 33.99,63 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,68 A4,4 0 1,1 33.99,68 Z" />
+    <!-- Destination pin (Emerald) -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M74,30 C69.03,30 65,34.03 65,39 C65,45.75 74,55 74,55 C74,55 83,45.75 83,39 C83,34.03 78.97,30 74,30 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M74,35.5 A3.5,3.5 0 1,1 73.99,35.5 Z" />
+</vector>
+

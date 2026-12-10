@@ -1,0 +1,97 @@
+name: Release Routely (OTA + APK)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: 'Catatan pembaruan (changelog)'
+        required: false
+        default: 'Pembaruan fitur dan perbaikan performa Routely.'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies, test & build web bundle
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Package OTA bundle (routely-ota.zip)
+        run: |
+          cd dist
+          zip -r ../routely-ota.zip .
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+
+      - name: Build Android APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Prepare release artifacts & update.json
+        id: prep
+        env:
+          INPUT_NOTES: ${{ github.event.inputs.release_notes }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            VERSION=$(node -p "require('./package.json').version")
+            RAW_TAG="v${VERSION}"
+          else
+            RAW_TAG="${GITHUB_REF_NAME}"
+            VERSION="${RAW_TAG#v}"
+          fi
+          MIN_NATIVE=$(node -e "const fs=require('fs');const s=fs.readFileSync('src/version.ts','utf8');const m=s.match(/NATIVE_APP_VERSION\s*=\s*'([^']+)'/);console.log(m?m[1]:'1.0.0')")
+          cp android/app/build/outputs/apk/debug/app-debug.apk "Routely-v${VERSION}.apk"
+
+          NOTES="${INPUT_NOTES:-Pembaruan Routely v${VERSION}}"
+          PUBLISHED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          REPO="${GITHUB_REPOSITORY}"
+
+          export VERSION RAW_TAG MIN_NATIVE NOTES PUBLISHED_AT REPO
+          node -e "
+            const manifest = {
+              version: process.env.VERSION,
+              otaUrl: 'https://github.com/' + process.env.REPO + '/releases/download/' + process.env.RAW_TAG + '/routely-ota.zip',
+              apkUrl: 'https://github.com/' + process.env.REPO + '/releases/download/' + process.env.RAW_TAG + '/Routely-v' + process.env.VERSION + '.apk',
+              minNativeVersion: process.env.MIN_NATIVE,
+              notes: process.env.NOTES,
+              publishedAt: process.env.PUBLISHED_AT
+            };
+            require('fs').writeFileSync('update.json', JSON.stringify(manifest, null, 2));
+          "
+          echo "tag=${RAW_TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.prep.outputs.tag }}
+          files: |
+            routely-ota.zip
+            Routely-v*.apk
+            update.json
+          generate_release_notes: true
