@@ -41,6 +41,14 @@ export async function initUpdater(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
     await CapacitorUpdater.notifyAppReady();
+    const current = await CapacitorUpdater.current();
+    const activeId = current?.bundle?.id;
+    const listed = await CapacitorUpdater.list();
+    for (const bundle of listed?.bundles ?? []) {
+      if (bundle.id !== 'builtin' && bundle.id !== activeId) {
+        await CapacitorUpdater.delete({ id: bundle.id }).catch(() => undefined);
+      }
+    }
   } catch {
     // Non-fatal: avoids blocking startup
   }

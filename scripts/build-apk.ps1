@@ -22,6 +22,7 @@ try {
 }
 
 New-Item -ItemType Directory -Force -Path "dist-apk" | Out-Null
+Remove-Item -Force -ErrorAction SilentlyContinue "dist-apk\Routely-*.apk"
 $pkgVersion = (Get-Content "package.json" -Raw | ConvertFrom-Json).version
 $apkSource = "android\app\build\outputs\apk\debug\app-debug.apk"
 $apkDest = "dist-apk\Routely-v$pkgVersion.apk"

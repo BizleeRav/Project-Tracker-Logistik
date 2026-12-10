@@ -97,3 +97,16 @@ jobs:
             Routely-v*.apk
             update.json
           generate_release_notes: true
+
+      - name: Delete previous GitHub Releases & tags (keep only latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP_TAG: ${{ steps.prep.outputs.tag }}
+        run: |
+          RELEASES=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 50 --json tagName --jq '.[].tagName')
+          for tag in $RELEASES; do
+            if [ "$tag" != "$KEEP_TAG" ]; then
+              echo "Deleting old release $tag..."
+              gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+            fi
+          done

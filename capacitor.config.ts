@@ -15,6 +15,8 @@ const config: CapacitorConfig = {
     },
     CapacitorUpdater: {
       autoUpdate: false,
+      autoDeletePrevious: true,
+      autoDeleteFailed: true,
       statsUrl: '',
     },
   },
