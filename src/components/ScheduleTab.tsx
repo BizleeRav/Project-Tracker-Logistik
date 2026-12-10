@@ -119,15 +119,12 @@ export function ScheduleTab({
         </div>
         <span
           className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
-            routeResult.providerUsed === 'tomtom'
+            routeResult.liveTrafficUsed
               ? 'bg-emerald-50 text-emerald-700'
-              : routeResult.providerUsed === 'here'
-                ? 'bg-amber-50 text-amber-800'
-                : 'bg-blue-50 text-blue-700'
+              : 'bg-blue-50 text-blue-700'
           }`}
         >
-          {routeResult.providerUsed.toUpperCase()}
-          {routeResult.liveTrafficUsed ? ' · Live' : ' · Simulasi'}
+          {routeResult.liveTrafficUsed ? 'Live Traffic' : 'Rute Standar'}
         </span>
       </div>
 

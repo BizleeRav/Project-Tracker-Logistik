@@ -1,37 +1,23 @@
 import {
   Download,
-  Eye,
-  EyeOff,
   Gauge,
-  KeyRound,
   RefreshCw,
-  Server,
   ShieldCheck,
   Sparkles,
   Truck,
 } from 'lucide-react';
-import { useState } from 'react';
-import {
-  HERE_MONTHLY_LIMIT,
-  TOMTOM_DAILY_LIMIT,
-  VEHICLE_PRESETS,
-} from '../data/presets';
-import { fetchJson } from '../lib/http';
+import { VEHICLE_PRESETS } from '../data/presets';
 import type {
   AppSettings,
-  QuotaState,
   RoutingMode,
   UpdateState,
   VehiclePresetId,
 } from '../types/logistics';
-import { UPDATE_REPO } from '../version';
 
 interface SettingsTabProps {
   settings: AppSettings;
-  quota: QuotaState;
   updateState: UpdateState;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
-  onResetQuota: () => void;
   onCheckUpdate: () => void;
   onApplyOta: () => void;
   onDownloadApk: () => void;
@@ -45,69 +31,32 @@ const ROUTING_MODES: Array<{
 }> = [
   {
     id: 'auto',
-    title: 'Auto Hybrid (Disarankan)',
-    badge: 'Smart Fallback',
-    desc: 'TomTom Live Traffic → cadangan HERE Truck → cadangan OSRM gratis unlimited.',
+    title: 'Otomatis (Disarankan)',
+    badge: 'Live Traffic',
+    desc: 'Menggunakan kondisi lalu lintas terkini & optimasi urutan kunjungan terbaik.',
   },
   {
     id: 'osrm',
-    title: 'OSRM (Gratis Unlimited)',
-    badge: 'Tanpa API Key',
-    desc: 'Langsung jalan gratis tanpa batas kuota. Pakai kecepatan normal + buffer macet.',
+    title: 'Mode Standar',
+    badge: 'Hemat Data',
+    desc: 'Perhitungan cepat berdasarkan kecepatan rata-rata jalan raya & buffer macet.',
   },
   {
     id: 'tomtom',
-    title: 'TomTom (Live Traffic)',
-    badge: '2.500/hari',
-    desc: 'Fokus estimasi macet real-time dengan kuota gratis reset setiap hari.',
-  },
-  {
-    id: 'here',
-    title: 'HERE (Mode Truk)',
-    badge: '30.000/bulan',
-    desc: 'Rute khusus truk sesuai dimensi/berat kendaraan + live traffic.',
+    title: 'Prioritas Real-Time',
+    badge: 'Akurat',
+    desc: 'Mengutamakan estimasi kemacetan langsung dan jalur sesuai profil truk.',
   },
 ];
 
 export function SettingsTab({
   settings,
-  quota,
   updateState,
   onUpdateSettings,
-  onResetQuota,
   onCheckUpdate,
   onApplyOta,
   onDownloadApk,
 }: SettingsTabProps) {
-  const [showTomTomKey, setShowTomTomKey] = useState(false);
-  const [showHereKey, setShowHereKey] = useState(false);
-  const [proxyTestState, setProxyTestState] = useState<{
-    loading: boolean;
-    error?: string;
-    providers?: { tomtom: boolean; here: boolean; osrm: boolean };
-  }>({ loading: false });
-
-  const handleTestProxy = async () => {
-    const base = settings.proxyBaseUrl.trim().replace(/\/+$/, '');
-    if (!base) {
-      setProxyTestState({ loading: false, error: 'Masukkan URL Vercel terlebih dahulu.' });
-      return;
-    }
-    setProxyTestState({ loading: true });
-    try {
-      const res = await fetchJson<{
-        ok: boolean;
-        providers: { tomtom: boolean; here: boolean; osrm: boolean };
-      }>(`${base}/api/health`, { timeoutMs: 10000 });
-      setProxyTestState({ loading: false, providers: res.providers });
-    } catch {
-      setProxyTestState({
-        loading: false,
-        error: 'Gagal terhubung ke /api/health. Pastikan URL Vercel benar.',
-      });
-    }
-  };
-
   const activePreset = VEHICLE_PRESETS[settings.vehiclePreset] ?? VEHICLE_PRESETS.cde;
 
   const handleSelectVehicle = (id: VehiclePresetId) => {
@@ -123,16 +72,16 @@ export function SettingsTab({
       <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3">
         <h1 className="text-base font-extrabold text-slate-900">Pengaturan Sistem</h1>
         <p className="text-[11px] text-slate-500">
-          Mode Hybrid OSM · OSRM · TomTom · HERE & Profil Armada
+          Profil Armada, Biaya &amp; Preferensi Aplikasi
         </p>
       </div>
 
       <div className="p-4 space-y-5 max-w-2xl mx-auto">
-        {/* Routing Engine Mode */}
+        {/* Routing Mode */}
         <section className="space-y-2">
           <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Mesin Rute Hybrid</span>
+            <span>Mode Perhitungan Rute</span>
           </div>
           <div className="grid grid-cols-1 gap-2">
             {ROUTING_MODES.map((m) => {
@@ -164,157 +113,6 @@ export function SettingsTab({
                 </button>
               );
             })}
-          </div>
-        </section>
-
-        {/* API Keys & Quota Monitor */}
-        <section className="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-xs space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-              <KeyRound className="w-4 h-4 text-blue-700" />
-              <span>API Key & Pemakaian Kuota</span>
-            </div>
-            <button
-              type="button"
-              onClick={onResetQuota}
-              className="text-[11px] font-semibold text-blue-700"
-            >
-              Reset Counter
-            </button>
-          </div>
-
-          {/* TomTom */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px]">
-              <label className="font-bold text-slate-700">TomTom API Key (Opsional)</label>
-              <span className="text-slate-500 tabular-nums">
-                {quota.tomtomCount} / {TOMTOM_DAILY_LIMIT} hari ini
-              </span>
-            </div>
-            <div className="flex gap-1.5">
-              <input
-                type={showTomTomKey ? 'text' : 'password'}
-                value={settings.tomtomApiKey}
-                onChange={(e) => onUpdateSettings({ tomtomApiKey: e.target.value })}
-                placeholder="Tempel API Key dari developer.tomtom.com"
-                className="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs"
-              />
-              <button
-                type="button"
-                onClick={() => setShowTomTomKey((v) => !v)}
-                className="px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600"
-              >
-                {showTomTomKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-            <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
-              <div
-                className="h-full bg-emerald-500 rounded-full"
-                style={{
-                  width: `${Math.min(100, (quota.tomtomCount / TOMTOM_DAILY_LIMIT) * 100)}%`,
-                }}
-              />
-            </div>
-          </div>
-
-          {/* HERE */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px]">
-              <label className="font-bold text-slate-700">HERE API Key (Opsional)</label>
-              <span className="text-slate-500 tabular-nums">
-                {quota.hereCount} / {HERE_MONTHLY_LIMIT.toLocaleString('id-ID')} bulan ini
-              </span>
-            </div>
-            <div className="flex gap-1.5">
-              <input
-                type={showHereKey ? 'text' : 'password'}
-                value={settings.hereApiKey}
-                onChange={(e) => onUpdateSettings({ hereApiKey: e.target.value })}
-                placeholder="Tempel API Key dari platform.here.com"
-                className="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs"
-              />
-              <button
-                type="button"
-                onClick={() => setShowHereKey((v) => !v)}
-                className="px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600"
-              >
-                {showHereKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-            <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
-              <div
-                className="h-full bg-amber-500 rounded-full"
-                style={{
-                  width: `${Math.min(100, (quota.hereCount / HERE_MONTHLY_LIMIT) * 100)}%`,
-                }}
-              />
-            </div>
-          </div>
-
-          {/* Team Server Proxy (Vercel) */}
-          <div className="pt-3 border-t border-slate-100 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                <Server className="w-3.5 h-3.5 text-blue-700" />
-                <span>Server Proxy Tim (Vercel)</span>
-              </div>
-              <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">
-                Maks. 10 User
-              </span>
-            </div>
-            <div className="flex gap-1.5">
-              <input
-                type="url"
-                value={settings.proxyBaseUrl}
-                onChange={(e) => {
-                  onUpdateSettings({ proxyBaseUrl: e.target.value });
-                  setProxyTestState({ loading: false });
-                }}
-                placeholder="https://nama-project.vercel.app"
-                className="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs"
-              />
-              <button
-                type="button"
-                onClick={handleTestProxy}
-                disabled={proxyTestState.loading}
-                className="px-3 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold disabled:opacity-50 shrink-0"
-              >
-                {proxyTestState.loading ? 'Tes...' : 'Tes Koneksi'}
-              </button>
-            </div>
-            {proxyTestState.error && (
-              <div className="text-[11px] text-rose-600 font-medium">
-                {proxyTestState.error}
-              </div>
-            )}
-            {proxyTestState.providers && (
-              <div className="flex flex-wrap gap-1.5 pt-0.5">
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                    proxyTestState.providers.tomtom
-                      ? 'bg-emerald-50 text-emerald-700'
-                      : 'bg-slate-100 text-slate-500'
-                  }`}
-                >
-                  TomTom: {proxyTestState.providers.tomtom ? 'Aktif' : 'Belum diset'}
-                </span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                    proxyTestState.providers.here
-                      ? 'bg-amber-50 text-amber-800'
-                      : 'bg-slate-100 text-slate-500'
-                  }`}
-                >
-                  HERE: {proxyTestState.providers.here ? 'Aktif' : 'Belum diset'}
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700">
-                  OSRM: Aktif
-                </span>
-              </div>
-            )}
-            <p className="text-[11px] text-slate-400">
-              Jika diisi, API Key TomTom & HERE diambil aman dari server Vercel tanpa perlu isi key di HP.
-            </p>
           </div>
         </section>
 
@@ -360,7 +158,7 @@ export function SettingsTab({
         <section className="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-xs space-y-3">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
             <Gauge className="w-4 h-4 text-blue-700" />
-            <span>Parameter Biaya & Estimasi Waktu</span>
+            <span>Parameter Biaya &amp; Estimasi Waktu</span>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -387,7 +185,7 @@ export function SettingsTab({
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-slate-600">Tol & Parkir (Rp)</label>
+              <label className="text-[11px] font-semibold text-slate-600">Tol &amp; Parkir (Rp)</label>
               <input
                 type="number"
                 value={settings.tollAndParkingRp}
@@ -420,7 +218,7 @@ export function SettingsTab({
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-slate-600">Buffer Macet OSRM (%)</label>
+              <label className="text-[11px] font-semibold text-slate-600">Buffer Macet (%)</label>
               <input
                 type="number"
                 value={settings.osrmTrafficBufferPct}
@@ -438,25 +236,20 @@ export function SettingsTab({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
               <Sparkles className="w-4 h-4 text-blue-700" />
-              <span>Pembaruan Aplikasi (Auto-Update)</span>
+              <span>Pembaruan Aplikasi</span>
             </div>
-            <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold tabular-nums">
-              v{updateState.activeVersion} ·{' '}
-              {updateState.activeSource === 'ota'
-                ? 'OTA'
-                : updateState.activeSource === 'builtin'
-                  ? 'APK'
-                  : 'Web'}
+            <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold tabular-nums">
+              Versi {updateState.activeVersion}
             </span>
           </div>
 
           <div className="flex items-center justify-between gap-3 pt-1">
             <div>
               <div className="text-xs font-semibold text-slate-800">
-                Cek Update Otomatis Saat Dibuka
+                Update Otomatis Saat Dibuka
               </div>
               <div className="text-[11px] text-slate-500">
-                Sumber: github.com/{UPDATE_REPO}
+                Periksa versi terbaru secara otomatis
               </div>
             </div>
             <input
@@ -489,7 +282,7 @@ export function SettingsTab({
                 }`}
               />
               <span>
-                {updateState.status === 'checking' ? 'Memeriksa...' : 'Cek Update Sekarang'}
+                {updateState.status === 'checking' ? 'Memeriksa...' : 'Cek Pembaruan'}
               </span>
             </button>
 
@@ -510,7 +303,7 @@ export function SettingsTab({
                 className="py-2.5 px-4 rounded-2xl bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Unduh APK</span>
+                <span>Unduh Update</span>
               </button>
             )}
           </div>
@@ -519,4 +312,3 @@ export function SettingsTab({
     </div>
   );
 }
-

@@ -83,7 +83,7 @@ export function UpdateBanner({
                 <span>Update APK v{manifest.version} tersedia</span>
               </div>
               <p className="text-[11px] text-slate-300 line-clamp-1 mt-0.5">
-                {manifest.notes || 'Pembaruan sistem Android tersedia di GitHub Releases.'}
+                {manifest.notes || 'Pembaruan sistem aplikasi tersedia untuk diunduh.'}
               </p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">

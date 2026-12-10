@@ -15,7 +15,6 @@ import {
   loadScenarios,
   loadSettings,
   loadWarehouse,
-  normalizeQuota,
   saveCustomers,
   saveQuota,
   saveScenarios,
@@ -95,7 +94,7 @@ export function App() {
       setUpdateState((prev) => ({
         ...prev,
         status: 'checking',
-        message: 'Memeriksa pembaruan di GitHub...',
+        message: 'Memeriksa pembaruan aplikasi...',
       }));
       try {
         const res = await checkForUpdate();
@@ -104,10 +103,10 @@ export function App() {
             status: 'no-releases',
             activeVersion: res.activeVersion,
             activeSource: res.activeSource,
-            message: 'Belum ada rilis terbit di GitHub.',
+            message: 'Sudah menggunakan versi terbaru.',
           });
           if (!silent) {
-            notify('info', 'Belum ada rilis update di GitHub.');
+            notify('info', 'Belum ada pembaruan baru.');
           }
           return;
         }
@@ -133,10 +132,10 @@ export function App() {
             activeVersion: res.activeVersion,
             activeSource: res.activeSource,
             manifest: res.manifest,
-            message: `Versi baru v${res.manifest.version} membutuhkan unduh APK.`,
+            message: `Pembaruan versi v${res.manifest.version} tersedia.`,
           });
           if (!silent) {
-            notify('info', `Update APK v${res.manifest.version} tersedia!`);
+            notify('info', `Pembaruan Routely v${res.manifest.version} tersedia!`);
           }
           return;
         }
@@ -149,7 +148,7 @@ export function App() {
               activeVersion: res.activeVersion,
               activeSource: res.activeSource,
               manifest: res.manifest,
-              message: `Versi v${res.manifest.version} tersedia di GitHub Releases.`,
+              message: `Versi v${res.manifest.version} tersedia.`,
             });
             return;
           }
@@ -160,7 +159,7 @@ export function App() {
             activeSource: res.activeSource,
             manifest: res.manifest,
             progressPct: 0,
-            message: `Mengunduh update OTA v${res.manifest.version}...`,
+            message: `Mengunduh pembaruan v${res.manifest.version}...`,
           });
 
           try {
@@ -177,10 +176,10 @@ export function App() {
               activeSource: res.activeSource,
               manifest: res.manifest,
               downloadedBundle: { id: bundle.id, version: bundle.version },
-              message: `Update v${res.manifest.version} siap diterapkan.`,
+              message: `Pembaruan v${res.manifest.version} siap diterapkan.`,
             });
             if (!silent) {
-              notify('success', `Update v${res.manifest.version} selesai diunduh dan siap diterapkan!`);
+              notify('success', `Pembaruan v${res.manifest.version} siap diterapkan!`);
             }
           } catch (otaErr) {
             if (res.manifest.apkUrl) {
@@ -189,25 +188,24 @@ export function App() {
                 activeVersion: res.activeVersion,
                 activeSource: res.activeSource,
                 manifest: res.manifest,
-                message: `Update v${res.manifest.version} tersedia via unduh APK.`,
+                message: `Pembaruan v${res.manifest.version} tersedia untuk diunduh.`,
               });
               if (!silent) {
-                notify('info', `Update v${res.manifest.version} tersedia (unduh APK).`);
+                notify('info', `Pembaruan v${res.manifest.version} tersedia.`);
               }
             } else {
               throw otaErr;
             }
           }
         }
-      } catch (err) {
-        const detail = err instanceof Error && err.message ? ` (${err.message})` : '';
+      } catch {
         setUpdateState((prev) => ({
           ...prev,
           status: 'error',
-          message: `Gagal memeriksa update${detail}.`,
+          message: 'Gagal memeriksa pembaruan. Periksa koneksi internet.',
         }));
         if (!silent) {
-          notify('error', `Gagal memeriksa update${detail}.`);
+          notify('error', 'Gagal memeriksa pembaruan aplikasi.');
         }
       }
     },
@@ -246,16 +244,11 @@ export function App() {
       setRouteResult(result);
       setQuota(updatedQuota);
 
-      const engineLabel =
-        result.providerUsed === 'tomtom'
-          ? 'TomTom Live Traffic'
-          : result.providerUsed === 'here'
-            ? 'HERE Truck'
-            : 'OSRM';
+      const modeLabel = result.liveTrafficUsed ? 'Live Traffic' : 'Rute Standar';
 
       notify(
         'success',
-        `Rute siap via ${engineLabel} · ${result.summary.totalDistanceKm.toFixed(1)} km`
+        `Rute siap (${modeLabel}) · ${result.summary.totalDistanceKm.toFixed(1)} km`
       );
     } catch (err) {
       notify(
@@ -469,13 +462,8 @@ export function App() {
         {activeTab === 'settings' && (
           <SettingsTab
             settings={settings}
-            quota={quota}
             updateState={updateState}
             onUpdateSettings={handleUpdateSettings}
-            onResetQuota={() => {
-              setQuota(normalizeQuota({ ...quota, tomtomCount: 0, hereCount: 0 }));
-              notify('info', 'Counter pemakaian kuota direset ke 0.');
-            }}
             onCheckUpdate={() => runUpdateCheck(false)}
             onApplyOta={() => {
               if (updateState.downloadedBundle) {
@@ -486,7 +474,7 @@ export function App() {
               if (updateState.manifest?.apkUrl) {
                 openApkDownload(updateState.manifest.apkUrl);
               } else {
-                notify('error', 'Link file APK belum tersedia di rilis ini.');
+                notify('error', 'Link pembaruan belum tersedia.');
               }
             }}
           />

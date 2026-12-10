@@ -124,6 +124,14 @@ export function RouteMap({
       attributionControl: true,
     });
 
+    // Dedicated panes guarantee route tracks and pins always render above map tiles
+    const routePane = map.createPane('routePane');
+    routePane.style.zIndex = '450';
+    routePane.style.pointerEvents = 'none';
+
+    const pinPane = map.createPane('pinPane');
+    pinPane.style.zIndex = '650';
+
     const markersLayer = L.layerGroup().addTo(map);
     const routeLayer = L.layerGroup().addTo(map);
 
@@ -163,6 +171,7 @@ export function RouteMap({
     tileLayerRef.current = L.tileLayer(cfg.url, {
       attribution: cfg.attribution,
       maxZoom: cfg.maxZoom,
+      pane: 'tilePane',
     }).addTo(map);
     tileLayerRef.current.bringToBack();
   }, [mapStyle]);
@@ -180,19 +189,23 @@ export function RouteMap({
       const isReturn = leg.toType === 'warehouse';
 
       // White casing for high contrast
-      L.polyline(leg.geometry, {
+      const casing = L.polyline(leg.geometry, {
         color: '#FFFFFF',
         weight: isReturn ? 6 : 7,
-        opacity: 0.9,
+        opacity: 0.92,
+        pane: 'routePane',
       }).addTo(routeLayer);
+      casing.bringToFront();
 
       // Primary colored route line
-      L.polyline(leg.geometry, {
+      const line = L.polyline(leg.geometry, {
         color: isReturn ? '#059669' : '#1D4ED8',
         weight: isReturn ? 3.5 : 4.5,
         opacity: 0.95,
         dashArray: isReturn ? '7, 7' : undefined,
+        pane: 'routePane',
       }).addTo(routeLayer);
+      line.bringToFront();
     });
   }, [routeResult]);
 
@@ -206,6 +219,7 @@ export function RouteMap({
     const whMarker = L.marker([warehouse.lat, warehouse.lng], {
       icon: createWarehouseIcon(),
       zIndexOffset: 500,
+      pane: 'pinPane',
     });
     whMarker.bindTooltip(
       `<strong>${warehouse.name}</strong><br/>Berangkat ${warehouse.departureTime}`,
@@ -228,6 +242,7 @@ export function RouteMap({
       const marker = L.marker([cust.lat, cust.lng], {
         icon: createCustomerIcon(label, cust.enabled),
         zIndexOffset: cust.enabled ? 300 : 100,
+        pane: 'pinPane',
       });
 
       const legInfo = routeResult?.legs.find((l) => l.stopId === cust.id);
@@ -265,6 +280,7 @@ export function RouteMap({
       simMarkerRef.current = L.marker(simPosition, {
         icon: createTruckIcon(),
         zIndexOffset: 900,
+        pane: 'pinPane',
       }).addTo(map);
     } else {
       simMarkerRef.current.setLatLng(simPosition);
@@ -297,8 +313,8 @@ export function RouteMap({
 
     const bounds = L.latLngBounds(points);
     map.fitBounds(bounds, {
-      paddingTopLeft: [36, 86],
-      paddingBottomRight: [36, 220],
+      paddingTopLeft: [28, 96],
+      paddingBottomRight: [56, 250],
       maxZoom: 15,
     });
   }, [fitTrigger, warehouse, customers]);
@@ -306,7 +322,7 @@ export function RouteMap({
   return (
     <div
       ref={containerRef}
-      className={`w-full h-full ${pickMode !== 'none' ? 'cursor-crosshair' : ''}`}
+      className={`relative z-0 isolate w-full h-full ${pickMode !== 'none' ? 'cursor-crosshair' : ''}`}
     />
   );
 }

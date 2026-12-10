@@ -41,9 +41,9 @@ function getProviderChain(settings: AppSettings, quota: QuotaState): {
 
     let preSkippedReason: string | undefined;
     if (!hasTomTom) {
-      preSkippedReason = 'API Key TomTom belum diisi — dialihkan otomatis.';
+      preSkippedReason = 'Mode lalu lintas langsung tidak aktif — menggunakan rute standar.';
     } else if (quota.tomtomCount >= TOMTOM_DAILY_LIMIT) {
-      preSkippedReason = 'Kuota harian TomTom mencapai batas — dialihkan otomatis.';
+      preSkippedReason = 'Batas harian lalu lintas langsung tercapai — beralih ke rute standar.';
     }
     return { chain, preSkippedReason };
   }
@@ -56,9 +56,9 @@ function getProviderChain(settings: AppSettings, quota: QuotaState): {
 
     let preSkippedReason: string | undefined;
     if (!hasHere) {
-      preSkippedReason = 'API Key HERE belum diisi — dialihkan otomatis.';
+      preSkippedReason = 'Mode truk lanjutan belum aktif — menggunakan rute standar.';
     } else if (quota.hereCount >= HERE_MONTHLY_LIMIT) {
-      preSkippedReason = 'Kuota bulanan HERE mencapai batas — dialihkan otomatis.';
+      preSkippedReason = 'Batas kuota mode truk tercapai — beralih ke rute standar.';
     }
     return { chain, preSkippedReason };
   }
@@ -88,7 +88,7 @@ export async function calculateHybridRoute(
   const { chain, preSkippedReason } = getProviderChain(settings, quota);
   const failureNotes: string[] = preSkippedReason ? [preSkippedReason] : [];
 
-  // Optional team backend proxy mode (for shared 10-user Vercel server deployment)
+  // Optional team backend proxy mode (for shared 10-user server deployment)
   const proxyUrl = settings.proxyBaseUrl.trim().replace(/\/+$/, '');
   if (proxyUrl) {
     try {
@@ -100,7 +100,7 @@ export async function calculateHybridRoute(
       return { result: proxyRes, updatedQuota: quota };
     } catch {
       failureNotes.push(
-        'Server proxy Vercel tidak dapat dijangkau — sementara dialihkan ke mesin rute cadangan.'
+        'Layanan lalu lintas langsung sedang sibuk — menggunakan estimasi rute standar.'
       );
     }
   }

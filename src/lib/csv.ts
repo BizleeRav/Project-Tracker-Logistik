@@ -176,12 +176,7 @@ export function exportRouteCsv(result: RouteResult, warehouse: Warehouse): strin
 }
 
 export function formatWhatsAppSummary(result: RouteResult, warehouse: Warehouse): string {
-  const engineLabel =
-    result.providerUsed === 'tomtom'
-      ? 'TomTom Live Traffic'
-      : result.providerUsed === 'here'
-        ? 'HERE Truck Routing'
-        : 'OSRM';
+  const modeLabel = result.liveTrafficUsed ? 'Live Traffic' : 'Rute Standar';
 
   const lines: string[] = [
     `*JADWAL DISTRIBUSI ROUTELY*`,
@@ -189,7 +184,7 @@ export function formatWhatsAppSummary(result: RouteResult, warehouse: Warehouse)
     `Berangkat: *${result.summary.departureTime}* | Pulang: *${result.summary.returnTime}*`,
     `Total Jarak: *${formatKm(result.summary.totalDistanceKm)}* | Durasi: *${formatDuration(result.summary.totalDurationMin)}*`,
     `Estimasi Biaya: *${formatRupiah(result.summary.totalCostRp)}*`,
-    `Engine: ${engineLabel}`,
+    `Mode: ${modeLabel}`,
     ``,
     `*Urutan Kunjungan:*`,
   ];

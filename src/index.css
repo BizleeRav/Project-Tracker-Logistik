@@ -22,10 +22,41 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom clean Leaflet overrides for mobile */
+/* Ensure Leaflet map stays isolated below app floating controls & never clips tiles */
 .leaflet-container {
   font-family: var(--font-sans);
   background-color: #eef2f6;
+  isolation: isolate;
+  z-index: 0 !important;
+}
+
+.leaflet-tile-pane {
+  z-index: 200 !important;
+}
+
+.leaflet-overlay-pane {
+  z-index: 400 !important;
+}
+
+.leaflet-shadow-pane {
+  z-index: 500 !important;
+}
+
+.leaflet-marker-pane {
+  z-index: 600 !important;
+}
+
+.leaflet-tooltip-pane {
+  z-index: 650 !important;
+}
+
+.leaflet-popup-pane {
+  z-index: 700 !important;
+}
+
+.leaflet-tile {
+  max-width: none !important;
+  max-height: none !important;
 }
 
 .leaflet-control-attribution {
@@ -49,4 +80,3 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
-

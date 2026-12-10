@@ -118,18 +118,18 @@ export function MapTab({
     const activeProvider = routeResult?.providerUsed ?? (settings.routingMode === 'auto' ? 'osrm' : settings.routingMode);
     if (activeProvider === 'tomtom') {
       return {
-        label: 'TomTom · Live',
+        label: 'Live Traffic',
         cls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
       };
     }
     if (activeProvider === 'here') {
       return {
-        label: 'HERE · Truk',
+        label: 'Mode Truk',
         cls: 'bg-amber-50 text-amber-800 border-amber-200',
       };
     }
     return {
-      label: 'OSRM · Gratis',
+      label: 'Rute Standar',
       cls: 'bg-blue-50 text-blue-700 border-blue-200',
     };
   }, [routeResult, settings.routingMode]);
@@ -188,18 +188,20 @@ export function MapTab({
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-slate-100">
-      {/* Full-bleed OSM Map */}
-      <RouteMap
-        warehouse={warehouse}
-        customers={customers}
-        routeResult={routeResult}
-        mapStyle={settings.mapStyle}
-        pickMode={pickMode}
-        focusedPoint={focusedPoint}
-        fitTrigger={fitTrigger}
-        simPosition={simPosition}
-        onMapClickPick={onMapPick}
-      />
+      {/* Full-bleed OSM Map isolated at z-0 */}
+      <div className="absolute inset-0 z-0 isolate">
+        <RouteMap
+          warehouse={warehouse}
+          customers={customers}
+          routeResult={routeResult}
+          mapStyle={settings.mapStyle}
+          pickMode={pickMode}
+          focusedPoint={focusedPoint}
+          fitTrigger={fitTrigger}
+          simPosition={simPosition}
+          onMapClickPick={onMapPick}
+        />
+      </div>
 
       {/* Top Floating Header & Search */}
       <div className="absolute top-3 inset-x-3 z-20 flex flex-col gap-2 pointer-events-none">
@@ -409,7 +411,7 @@ export function MapTab({
 
       {/* Bottom Interactive Route Sheet */}
       <div
-        className={`absolute inset-x-0 bottom-0 z-20 bg-white rounded-t-3xl shadow-[0_-8px_30px_rgba(15,23,42,0.12)] border-t border-slate-200/80 transition-all duration-300 flex flex-col ${
+        className={`absolute inset-x-0 bottom-0 z-30 bg-white rounded-t-3xl shadow-[0_-8px_30px_rgba(15,23,42,0.12)] border-t border-slate-200/80 transition-all duration-300 flex flex-col ${
           sheetExpanded ? 'h-[62%]' : 'h-auto'
         }`}
       >
