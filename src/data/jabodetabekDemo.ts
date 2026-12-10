@@ -3,6 +3,15 @@ import type { CustomerStop, Warehouse } from '../types/logistics';
 export const JABODETABEK_CENTER: [number, number] = [-6.238, 106.965];
 export const JABODETABEK_DEFAULT_ZOOM = 11;
 
+export const DEFAULT_WAREHOUSE: Warehouse = {
+  id: 'wh-main',
+  name: 'Warehouse Utama',
+  address: 'Ketuk Edit atau Pilih di Peta untuk mengatur lokasi',
+  lat: -6.2088,
+  lng: 106.8456,
+  departureTime: '08:00',
+};
+
 export const DEMO_WAREHOUSE: Warehouse = {
   id: 'wh-cikarang',
   name: 'Warehouse Cikarang Hub',

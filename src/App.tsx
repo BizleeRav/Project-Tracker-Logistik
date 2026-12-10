@@ -8,7 +8,6 @@ import { ScheduleTab } from './components/ScheduleTab';
 import { SettingsTab } from './components/SettingsTab';
 import { Toast, type ToastMessage } from './components/Toast';
 import { UpdateBanner } from './components/UpdateBanner';
-import { DEMO_CUSTOMERS, DEMO_WAREHOUSE } from './data/jabodetabekDemo';
 import {
   loadCustomers,
   loadQuota,
@@ -368,11 +367,10 @@ export function App() {
     [scenarios, notify]
   );
 
-  const handleResetDemo = useCallback(() => {
-    setWarehouse(DEMO_WAREHOUSE);
-    setCustomers(DEMO_CUSTOMERS);
+  const handleClearCustomers = useCallback(() => {
+    setCustomers([]);
     setRouteResult(null);
-    notify('info', 'Data direset ke contoh distribusi Jabodetabek.');
+    notify('info', 'Daftar customer dikosongkan.');
   }, [notify]);
 
   const activeStopCount = customers.filter((c) => c.enabled).length;
@@ -438,7 +436,7 @@ export function App() {
             onDeleteScenario={(id) =>
               setScenarios((prev) => prev.filter((s) => s.id !== id))
             }
-            onResetDemo={handleResetDemo}
+            onClearCustomers={handleClearCustomers}
             onPickOnMap={(mode) => {
               setPickMode(mode);
               setActiveTab('map');

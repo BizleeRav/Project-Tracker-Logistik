@@ -1,4 +1,4 @@
-import { DEMO_CUSTOMERS, DEMO_WAREHOUSE } from '../data/jabodetabekDemo';
+import { DEFAULT_WAREHOUSE } from '../data/jabodetabekDemo';
 import { DEFAULT_SETTINGS } from '../data/presets';
 import type {
   AppSettings,
@@ -10,8 +10,8 @@ import type {
 import { getCurrentMonthIso, getTodayIsoDate } from './format';
 
 const KEYS = {
-  WAREHOUSE: 'routely.warehouse.v1',
-  CUSTOMERS: 'routely.customers.v1',
+  WAREHOUSE: 'routely.warehouse.v2',
+  CUSTOMERS: 'routely.customers.v2',
   SETTINGS: 'routely.settings.v1',
   QUOTA: 'routely.quota.v1',
   SCENARIOS: 'routely.scenarios.v1',
@@ -36,7 +36,7 @@ function writeJson<T>(key: string, value: T): void {
 }
 
 export function loadWarehouse(): Warehouse {
-  return readJson<Warehouse>(KEYS.WAREHOUSE, DEMO_WAREHOUSE);
+  return readJson<Warehouse>(KEYS.WAREHOUSE, DEFAULT_WAREHOUSE);
 }
 
 export function saveWarehouse(wh: Warehouse): void {
@@ -44,7 +44,7 @@ export function saveWarehouse(wh: Warehouse): void {
 }
 
 export function loadCustomers(): CustomerStop[] {
-  return readJson<CustomerStop[]>(KEYS.CUSTOMERS, DEMO_CUSTOMERS);
+  return readJson<CustomerStop[]>(KEYS.CUSTOMERS, []);
 }
 
 export function saveCustomers(stops: CustomerStop[]): void {

@@ -8,7 +8,6 @@ import {
   MapPin,
   Package,
   Plus,
-  RotateCcw,
   Save,
   Trash2,
   Upload,
@@ -40,7 +39,7 @@ interface PointsTabProps {
   onSaveScenario: (name: string) => void;
   onLoadScenario: (id: string) => void;
   onDeleteScenario: (id: string) => void;
-  onResetDemo: () => void;
+  onClearCustomers: () => void;
   onPickOnMap: (mode: 'warehouse' | 'customer') => void;
   onNotify: (type: 'success' | 'error' | 'info', text: string) => void;
 }
@@ -61,7 +60,7 @@ export function PointsTab({
   onSaveScenario,
   onLoadScenario,
   onDeleteScenario,
-  onResetDemo,
+  onClearCustomers,
   onPickOnMap,
   onNotify,
 }: PointsTabProps) {
@@ -350,18 +349,36 @@ export function PointsTab({
 
         {/* Customer Cards */}
         {customers.length === 0 ? (
-          <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center">
-            <p className="text-xs text-slate-500 mb-3">
-              Belum ada titik pelanggan. Tambah manual, ketuk di peta, atau impor CSV.
+          <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-7 text-center">
+            <p className="text-xs text-slate-500 mb-4">
+              Belum ada titik pelanggan. Silakan tambah titik tujuan pengirimanmu:
             </p>
-            <button
-              type="button"
-              onClick={onResetDemo}
-              className="px-3.5 py-2 rounded-xl bg-blue-50 text-blue-700 text-xs font-semibold inline-flex items-center gap-1.5"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Muat Contoh Jabodetabek</span>
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => onPickOnMap('customer')}
+                className="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <MapPin className="w-3.5 h-3.5" />
+                <span>Tap di Peta</span>
+              </button>
+              <button
+                type="button"
+                onClick={openNewStop}
+                className="px-3.5 py-2 rounded-xl bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Tambah Manual</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCsvModalOpen(true)}
+                className="px-3.5 py-2 rounded-xl bg-blue-50 text-blue-700 text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Import CSV</span>
+              </button>
+            </div>
           </div>
         ) : (
           <div className="space-y-2.5">
@@ -728,13 +745,13 @@ export function PointsTab({
             <button
               type="button"
               onClick={() => {
-                onResetDemo();
+                onClearCustomers();
                 setScenarioModalOpen(false);
               }}
-              className="w-full py-2.5 rounded-2xl bg-slate-100 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0"
+              className="w-full py-2.5 rounded-2xl bg-rose-50 text-rose-700 text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset ke Demo Jabodetabek</span>
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Kosongkan Daftar Customer</span>
             </button>
           </div>
         </div>

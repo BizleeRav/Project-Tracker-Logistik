@@ -1,4 +1,4 @@
-export const APP_VERSION = '1.0.3';
+export const APP_VERSION = '1.0.4';
 export const NATIVE_APP_VERSION = '1.0.2';
 export const UPDATE_REPO = 'BizleeRav/Project-Tracker-Logistik';
 export const UPDATE_MANIFEST_URL =
