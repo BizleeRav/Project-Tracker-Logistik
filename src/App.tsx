@@ -163,33 +163,51 @@ export function App() {
             message: `Mengunduh update OTA v${res.manifest.version}...`,
           });
 
-          const bundle = await downloadOtaUpdate(res.manifest, (pct) => {
-            setUpdateState((prev) => ({
-              ...prev,
-              progressPct: pct,
-            }));
-          });
+          try {
+            const bundle = await downloadOtaUpdate(res.manifest, (pct) => {
+              setUpdateState((prev) => ({
+                ...prev,
+                progressPct: pct,
+              }));
+            });
 
-          setUpdateState({
-            status: 'ota-ready',
-            activeVersion: res.activeVersion,
-            activeSource: res.activeSource,
-            manifest: res.manifest,
-            downloadedBundle: { id: bundle.id, version: bundle.version },
-            message: `Update v${res.manifest.version} siap diterapkan.`,
-          });
-          if (!silent) {
-            notify('success', `Update v${res.manifest.version} selesai diunduh dan siap diterapkan!`);
+            setUpdateState({
+              status: 'ota-ready',
+              activeVersion: res.activeVersion,
+              activeSource: res.activeSource,
+              manifest: res.manifest,
+              downloadedBundle: { id: bundle.id, version: bundle.version },
+              message: `Update v${res.manifest.version} siap diterapkan.`,
+            });
+            if (!silent) {
+              notify('success', `Update v${res.manifest.version} selesai diunduh dan siap diterapkan!`);
+            }
+          } catch (otaErr) {
+            if (res.manifest.apkUrl) {
+              setUpdateState({
+                status: 'apk-available',
+                activeVersion: res.activeVersion,
+                activeSource: res.activeSource,
+                manifest: res.manifest,
+                message: `Update v${res.manifest.version} tersedia via unduh APK.`,
+              });
+              if (!silent) {
+                notify('info', `Update v${res.manifest.version} tersedia (unduh APK).`);
+              }
+            } else {
+              throw otaErr;
+            }
           }
         }
-      } catch {
+      } catch (err) {
+        const detail = err instanceof Error && err.message ? ` (${err.message})` : '';
         setUpdateState((prev) => ({
           ...prev,
           status: 'error',
-          message: 'Gagal memeriksa update. Periksa koneksi internet.',
+          message: `Gagal memeriksa update${detail}.`,
         }));
         if (!silent) {
-          notify('error', 'Gagal memeriksa update dari GitHub.');
+          notify('error', `Gagal memeriksa update${detail}.`);
         }
       }
     },

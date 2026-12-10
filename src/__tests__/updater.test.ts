@@ -14,26 +14,29 @@ describe('updater semver & evaluation', () => {
     const manifest: UpdateManifest = {
       version: '1.0.0',
       otaUrl: 'https://example.com/ota.zip',
+      otaChecksum: 'a'.repeat(64),
       apkUrl: 'https://example.com/app.apk',
       minNativeVersion: '1.0.0',
     };
     expect(evaluateUpdate('1.0.0', '1.0.0', manifest).kind).toBe('up-to-date');
   });
 
-  it('returns ota when remote version is newer and native version satisfies minNativeVersion', () => {
+  it('returns ota when remote version is newer, otaChecksum exists, and native version satisfies minNativeVersion', () => {
     const manifest: UpdateManifest = {
-      version: '1.0.1',
+      version: '1.0.3',
       otaUrl: 'https://example.com/ota.zip',
+      otaChecksum: 'b'.repeat(64),
       apkUrl: 'https://example.com/app.apk',
-      minNativeVersion: '1.0.0',
+      minNativeVersion: '1.0.2',
     };
-    expect(evaluateUpdate('1.0.0', '1.0.0', manifest).kind).toBe('ota');
+    expect(evaluateUpdate('1.0.2', '1.0.2', manifest).kind).toBe('ota');
   });
 
-  it('returns apk when minNativeVersion exceeds installed native version or otaUrl missing', () => {
+  it('returns apk when minNativeVersion exceeds installed native version, otaUrl missing, or otaChecksum missing', () => {
     const nativeBump: UpdateManifest = {
       version: '1.1.0',
       otaUrl: 'https://example.com/ota.zip',
+      otaChecksum: 'c'.repeat(64),
       apkUrl: 'https://example.com/app.apk',
       minNativeVersion: '1.1.0',
     };
@@ -45,6 +48,13 @@ describe('updater semver & evaluation', () => {
       minNativeVersion: '1.0.0',
     };
     expect(evaluateUpdate('1.0.0', '1.0.0', noOta).kind).toBe('apk');
+
+    const noChecksum: UpdateManifest = {
+      version: '1.0.2',
+      otaUrl: 'https://example.com/ota.zip',
+      apkUrl: 'https://example.com/app.apk',
+      minNativeVersion: '1.0.0',
+    };
+    expect(evaluateUpdate('1.0.0', '1.0.0', noChecksum).kind).toBe('apk');
   });
 });
-

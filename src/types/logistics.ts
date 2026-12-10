@@ -151,6 +151,7 @@ export interface GeocodingResult {
 export interface UpdateManifest {
   version: string;
   otaUrl?: string;
+  otaChecksum?: string;
   apkUrl?: string;
   minNativeVersion: string;
   notes?: string;

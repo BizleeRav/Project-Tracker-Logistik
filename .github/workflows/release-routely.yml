@@ -66,17 +66,19 @@ jobs:
             VERSION="${RAW_TAG#v}"
           fi
           MIN_NATIVE=$(node -e "const fs=require('fs');const s=fs.readFileSync('src/version.ts','utf8');const m=s.match(/NATIVE_APP_VERSION\s*=\s*'([^']+)'/);console.log(m?m[1]:'1.0.0')")
+          OTA_SHA256=$(sha256sum routely-ota.zip | awk '{print $1}')
           cp android/app/build/outputs/apk/debug/app-debug.apk "Routely-v${VERSION}.apk"
 
           NOTES="${INPUT_NOTES:-Pembaruan Routely v${VERSION}}"
           PUBLISHED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           REPO="${GITHUB_REPOSITORY}"
 
-          export VERSION RAW_TAG MIN_NATIVE NOTES PUBLISHED_AT REPO
+          export VERSION RAW_TAG MIN_NATIVE OTA_SHA256 NOTES PUBLISHED_AT REPO
           node -e "
             const manifest = {
               version: process.env.VERSION,
               otaUrl: 'https://github.com/' + process.env.REPO + '/releases/download/' + process.env.RAW_TAG + '/routely-ota.zip',
+              otaChecksum: process.env.OTA_SHA256,
               apkUrl: 'https://github.com/' + process.env.REPO + '/releases/download/' + process.env.RAW_TAG + '/Routely-v' + process.env.VERSION + '.apk',
               minNativeVersion: process.env.MIN_NATIVE,
               notes: process.env.NOTES,

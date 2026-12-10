@@ -81,7 +81,10 @@ export async function fetchUpdateManifest(): Promise<UpdateManifest | null> {
   try {
     const manifest = await fetchJson<UpdateManifest>(
       `${UPDATE_MANIFEST_URL}?t=${Date.now()}`,
-      { timeoutMs: 10000 }
+      {
+        headers: { 'User-Agent': 'RoutelyApp/1.0' },
+        timeoutMs: 10000,
+      }
     );
     if (manifest && manifest.version) {
       return manifest;
@@ -95,7 +98,10 @@ export async function fetchUpdateManifest(): Promise<UpdateManifest | null> {
 
   try {
     const rel = await fetchJson<GitHubReleaseResponse>(GITHUB_LATEST_RELEASE_API, {
-      headers: { Accept: 'application/vnd.github+json' },
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'RoutelyApp/1.0',
+      },
       timeoutMs: 10000,
     });
     const version = rel.tag_name.replace(/^v/i, '');
@@ -139,7 +145,7 @@ export function evaluateUpdate(
     return { kind: 'apk', manifest };
   }
 
-  if (!manifest.otaUrl) {
+  if (!manifest.otaUrl || !manifest.otaChecksum) {
     return { kind: 'apk', manifest };
   }
 
@@ -175,8 +181,8 @@ export async function downloadOtaUpdate(
   manifest: UpdateManifest,
   onProgress?: (percent: number) => void
 ): Promise<BundleInfo> {
-  if (!manifest.otaUrl) {
-    throw new Error('URL paket update OTA tidak tersedia.');
+  if (!manifest.otaUrl || !manifest.otaChecksum) {
+    throw new Error('URL atau checksum paket update OTA tidak tersedia.');
   }
   if (!Capacitor.isNativePlatform()) {
     throw new Error('OTA bundle hanya berlaku di aplikasi Android (.apk).');
@@ -190,6 +196,7 @@ export async function downloadOtaUpdate(
     const bundle = await CapacitorUpdater.download({
       url: manifest.otaUrl,
       version: manifest.version,
+      checksum: manifest.otaChecksum,
     });
     return bundle;
   } finally {

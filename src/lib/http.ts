@@ -32,6 +32,7 @@ export async function fetchJson<T>(url: string, options: FetchJsonOptions = {}):
       method,
       headers: {
         Accept: 'application/json',
+        'User-Agent': 'RoutelyApp/1.0',
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...headers,
       },
@@ -60,6 +61,7 @@ export async function fetchJson<T>(url: string, options: FetchJsonOptions = {}):
       method,
       headers: {
         Accept: 'application/json',
+        'User-Agent': 'RoutelyApp/1.0',
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...headers,
       },
