@@ -16,6 +16,7 @@ import {
   TOMTOM_DAILY_LIMIT,
   VEHICLE_PRESETS,
 } from '../data/presets';
+import { fetchJson } from '../lib/http';
 import type {
   AppSettings,
   QuotaState,
@@ -80,7 +81,32 @@ export function SettingsTab({
 }: SettingsTabProps) {
   const [showTomTomKey, setShowTomTomKey] = useState(false);
   const [showHereKey, setShowHereKey] = useState(false);
-  const [showProxy, setShowProxy] = useState(Boolean(settings.proxyBaseUrl));
+  const [proxyTestState, setProxyTestState] = useState<{
+    loading: boolean;
+    error?: string;
+    providers?: { tomtom: boolean; here: boolean; osrm: boolean };
+  }>({ loading: false });
+
+  const handleTestProxy = async () => {
+    const base = settings.proxyBaseUrl.trim().replace(/\/+$/, '');
+    if (!base) {
+      setProxyTestState({ loading: false, error: 'Masukkan URL Vercel terlebih dahulu.' });
+      return;
+    }
+    setProxyTestState({ loading: true });
+    try {
+      const res = await fetchJson<{
+        ok: boolean;
+        providers: { tomtom: boolean; here: boolean; osrm: boolean };
+      }>(`${base}/api/health`, { timeoutMs: 10000 });
+      setProxyTestState({ loading: false, providers: res.providers });
+    } catch {
+      setProxyTestState({
+        loading: false,
+        error: 'Gagal terhubung ke /api/health. Pastikan URL Vercel benar.',
+      });
+    }
+  };
 
   const activePreset = VEHICLE_PRESETS[settings.vehiclePreset] ?? VEHICLE_PRESETS.cde;
 
@@ -225,30 +251,70 @@ export function SettingsTab({
             </div>
           </div>
 
-          {/* Optional Team Server Proxy */}
-          <div className="pt-2 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => setShowProxy((v) => !v)}
-              className="flex items-center gap-1.5 text-xs font-semibold text-slate-700"
-            >
-              <Server className="w-3.5 h-3.5 text-slate-500" />
-              <span>{showProxy ? 'Sembunyikan' : 'Atur'} Server Proxy Tim (Maks. 10 User)</span>
-            </button>
-            {showProxy && (
-              <div className="mt-2 space-y-1">
-                <input
-                  type="url"
-                  value={settings.proxyBaseUrl}
-                  onChange={(e) => onUpdateSettings({ proxyBaseUrl: e.target.value })}
-                  placeholder="https://routely-team.vercel.app (kosongkan jika mandiri)"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs"
-                />
-                <p className="text-[11px] text-slate-400">
-                  Jika diisi, request rute memakai 1 API Key bersama di server Vercel agar aman untuk tim.
-                </p>
+          {/* Team Server Proxy (Vercel) */}
+          <div className="pt-3 border-t border-slate-100 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                <Server className="w-3.5 h-3.5 text-blue-700" />
+                <span>Server Proxy Tim (Vercel)</span>
+              </div>
+              <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">
+                Maks. 10 User
+              </span>
+            </div>
+            <div className="flex gap-1.5">
+              <input
+                type="url"
+                value={settings.proxyBaseUrl}
+                onChange={(e) => {
+                  onUpdateSettings({ proxyBaseUrl: e.target.value });
+                  setProxyTestState({ loading: false });
+                }}
+                placeholder="https://nama-project.vercel.app"
+                className="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs"
+              />
+              <button
+                type="button"
+                onClick={handleTestProxy}
+                disabled={proxyTestState.loading}
+                className="px-3 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold disabled:opacity-50 shrink-0"
+              >
+                {proxyTestState.loading ? 'Tes...' : 'Tes Koneksi'}
+              </button>
+            </div>
+            {proxyTestState.error && (
+              <div className="text-[11px] text-rose-600 font-medium">
+                {proxyTestState.error}
               </div>
             )}
+            {proxyTestState.providers && (
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                    proxyTestState.providers.tomtom
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : 'bg-slate-100 text-slate-500'
+                  }`}
+                >
+                  TomTom: {proxyTestState.providers.tomtom ? 'Aktif' : 'Belum diset'}
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                    proxyTestState.providers.here
+                      ? 'bg-amber-50 text-amber-800'
+                      : 'bg-slate-100 text-slate-500'
+                  }`}
+                >
+                  HERE: {proxyTestState.providers.here ? 'Aktif' : 'Belum diset'}
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700">
+                  OSRM: Aktif
+                </span>
+              </div>
+            )}
+            <p className="text-[11px] text-slate-400">
+              Jika diisi, API Key TomTom & HERE diambil aman dari server Vercel tanpa perlu isi key di HP.
+            </p>
           </div>
         </section>
 

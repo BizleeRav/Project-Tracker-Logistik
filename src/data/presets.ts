@@ -1,4 +1,5 @@
 import type { AppSettings, VehiclePreset, VehiclePresetId } from '../types/logistics';
+import { DEFAULT_PROXY_URL } from '../version';
 
 export const VEHICLE_PRESETS: Record<VehiclePresetId, VehiclePreset> = {
   van: {
@@ -87,7 +88,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   mapStyle: 'voyager',
   tomtomApiKey: '',
   hereApiKey: '',
-  proxyBaseUrl: '',
+  proxyBaseUrl: DEFAULT_PROXY_URL,
   autoCheckUpdate: true,
 };
 

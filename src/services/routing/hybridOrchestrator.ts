@@ -85,19 +85,25 @@ export async function calculateHybridRoute(
   const quota = normalizeQuota(currentQuota);
   const preset = VEHICLE_PRESETS[settings.vehiclePreset] ?? VEHICLE_PRESETS.cde;
 
+  const { chain, preSkippedReason } = getProviderChain(settings, quota);
+  const failureNotes: string[] = preSkippedReason ? [preSkippedReason] : [];
+
   // Optional team backend proxy mode (for shared 10-user Vercel server deployment)
   const proxyUrl = settings.proxyBaseUrl.trim().replace(/\/+$/, '');
   if (proxyUrl) {
-    const proxyRes = await fetchJson<RouteResult>(`${proxyUrl}/api/route`, {
-      method: 'POST',
-      body: { warehouse, stops: activeStops, settings },
-      timeoutMs: 20000,
-    });
-    return { result: proxyRes, updatedQuota: quota };
+    try {
+      const proxyRes = await fetchJson<RouteResult>(`${proxyUrl}/api/route`, {
+        method: 'POST',
+        body: { warehouse, stops: activeStops, settings },
+        timeoutMs: 20000,
+      });
+      return { result: proxyRes, updatedQuota: quota };
+    } catch {
+      failureNotes.push(
+        'Server proxy Vercel tidak dapat dijangkau — sementara dialihkan ke mesin rute cadangan.'
+      );
+    }
   }
-
-  const { chain, preSkippedReason } = getProviderChain(settings, quota);
-  const failureNotes: string[] = preSkippedReason ? [preSkippedReason] : [];
 
   for (const provider of chain) {
     try {

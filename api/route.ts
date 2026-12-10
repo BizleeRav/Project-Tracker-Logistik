@@ -1,8 +1,8 @@
 /**
- * Optional Vercel Serverless Proxy for Team Deployment (max ~10 users).
+ * Vercel Serverless Proxy for Team Deployment (max ~10 users).
  * Stores TomTom & HERE API keys safely in server environment variables.
  */
-import type { AppSettings, CustomerStop, Warehouse } from '../src/types/logistics';
+import type { AppSettings, CustomerStop, ProviderName, Warehouse } from '../src/types/logistics';
 import { calculateWithHere } from '../src/services/routing/hereProvider';
 import { calculateWithOsrm } from '../src/services/routing/osrmProvider';
 import { buildRouteResult } from '../src/services/routing/scheduleCalculator';
@@ -13,6 +13,21 @@ interface ProxyRequestBody {
   warehouse: Warehouse;
   stops: CustomerStop[];
   settings: AppSettings;
+}
+
+function parseBody(raw: unknown): ProxyRequestBody | null {
+  if (!raw) return null;
+  if (typeof raw === 'string') {
+    try {
+      return JSON.parse(raw) as ProxyRequestBody;
+    } catch {
+      return null;
+    }
+  }
+  if (typeof raw === 'object') {
+    return raw as ProxyRequestBody;
+  }
+  return null;
 }
 
 export default async function handler(req: any, res: any) {
@@ -28,27 +43,35 @@ export default async function handler(req: any, res: any) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const body = (req.body ?? {}) as ProxyRequestBody;
-  const { warehouse, stops, settings } = body;
-  if (!warehouse || !Array.isArray(stops) || stops.length === 0 || !settings) {
-    return res.status(400).json({ error: 'Invalid route payload' });
+  const body = parseBody(req.body);
+  if (!body || !body.warehouse || !Array.isArray(body.stops) || body.stops.length === 0 || !body.settings) {
+    return res.status(400).json({ error: 'Payload rute tidak lengkap.' });
   }
 
-  const tomtomKey = process.env.TOMTOM_API_KEY || '';
-  const hereKey = process.env.HERE_API_KEY || '';
+  const { warehouse, stops, settings } = body;
+  const tomtomKey = (process.env.TOMTOM_API_KEY || '').trim();
+  const hereKey = (process.env.HERE_API_KEY || '').trim();
   const preset = VEHICLE_PRESETS[settings.vehiclePreset] ?? VEHICLE_PRESETS.cde;
   const notes: string[] = [];
 
-  const order =
+  const order: readonly ProviderName[] =
     settings.routingMode === 'osrm'
-      ? (['osrm'] as const)
+      ? ['osrm']
       : settings.routingMode === 'here'
-        ? (['here', 'tomtom', 'osrm'] as const)
-        : (['tomtom', 'here', 'osrm'] as const);
+        ? ['here', 'tomtom', 'osrm']
+        : settings.routingMode === 'tomtom'
+          ? ['tomtom', 'here', 'osrm']
+          : ['tomtom', 'here', 'osrm'];
 
   for (const provider of order) {
     try {
-      if (provider === 'tomtom' && tomtomKey) {
+      if (provider === 'tomtom') {
+        if (!tomtomKey) {
+          if (settings.routingMode === 'tomtom') {
+            notes.push('TOMTOM_API_KEY belum diset di server Vercel — dialihkan.');
+          }
+          continue;
+        }
         const out = await calculateWithTomTom(warehouse, stops, settings, tomtomKey);
         return res.status(200).json(
           buildRouteResult({
@@ -65,7 +88,13 @@ export default async function handler(req: any, res: any) {
         );
       }
 
-      if (provider === 'here' && hereKey) {
+      if (provider === 'here') {
+        if (!hereKey) {
+          if (settings.routingMode === 'here') {
+            notes.push('HERE_API_KEY belum diset di server Vercel — dialihkan.');
+          }
+          continue;
+        }
         const out = await calculateWithHere(warehouse, stops, settings, hereKey);
         return res.status(200).json(
           buildRouteResult({
@@ -99,10 +128,9 @@ export default async function handler(req: any, res: any) {
         );
       }
     } catch (err) {
-      notes.push(err instanceof Error ? err.message : `${provider} failed`);
+      notes.push(err instanceof Error ? err.message : `${provider} gagal`);
     }
   }
 
-  return res.status(502).json({ error: notes.join(' | ') || 'Routing failed' });
+  return res.status(502).json({ error: notes.join(' | ') || 'Semua mesin rute gagal.' });
 }
-
